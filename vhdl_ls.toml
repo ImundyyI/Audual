@@ -1,0 +1,5 @@
+[libraries]
+xil_defaultlib.files = [
+    "src/hw/modules/**/*.vhd",
+    "src/hw/tests/**/*.vhd",
+]
