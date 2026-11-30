@@ -12,8 +12,9 @@ proc find_files {dir pattern} {
     return $found
 }
 
-create_project anc $proj_dir -part xck26-sfvc784-2LV-c -force
-set_property board_part xilinx.com:kv260_som:part0:1.4 [current_project]
+create_project audual $proj_dir -part xck26-sfvc784-2LV-c -force
+set_property target_language VHDL [current_project]
+set_property board_part tul.com.tw:pynq-z2:part0:1.0 [current_project]
 
 add_files [find_files [file join $hw_dir modules] *.vhd]
 set_property file_type {VHDL} [get_files -filter {FILE_TYPE == VHDL}]
