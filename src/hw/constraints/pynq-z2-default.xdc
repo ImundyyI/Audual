@@ -160,7 +160,7 @@
 #set_property -dict { PACKAGE_PIN Y17   IOSTANDARD LVCMOS33 } [get_ports { rpio_sc_r }]; #IO_L7N_T1_34 Sch=rpio_sc_r
 
 ## we are running at 1920x1080 @ 60Hz, this requires 148.5MHz on clk_p.
-create_clock -period 6.734 -waveform {0.000 4.167} [get_ports TMDS_1_clk_p]
+create_clock -period 13.468 -waveform {0.000 6.734} [get_ports TMDS_1_clk_p]
 
 ##HDMI Rx
 set_property -dict { PACKAGE_PIN H17   IOSTANDARD LVCMOS33 } [get_ports { TMDS_1_cec }]; #IO_L13N_T2_MRCC_35 Sch=hdmi_rx_cec

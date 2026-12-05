@@ -214,6 +214,7 @@ proc create_root_design { parentCell } {
   set RGB_to_DVI [ create_bd_cell -type ip -vlnv digilentinc.com:ip:rgb2dvi:1.4 RGB_to_DVI ]
   set_property -dict [list \
     CONFIG.kClkPrimitive {MMCM} \
+    CONFIG.kClkRange {3} \
     CONFIG.kRstActiveHigh {false} \
   ] $RGB_to_DVI
 
@@ -765,8 +766,8 @@ proc create_root_design { parentCell } {
   # Create instance: DVI_to_RGB, and set properties
   set DVI_to_RGB [ create_bd_cell -type ip -vlnv digilentinc.com:ip:dvi2rgb:2.0 DVI_to_RGB ]
   set_property -dict [list \
-    CONFIG.kClkRange {1} \
-    CONFIG.kEdidFileName {dgl_1080p_cea.data} \
+    CONFIG.kClkRange {3} \
+    CONFIG.kEdidFileName {dgl_720p_cea.data} \
     CONFIG.kRstActiveHigh {false} \
   ] $DVI_to_RGB
 
