@@ -17,6 +17,10 @@ Host pynq
     User xilinx
 ```
 
+The script reuses a single SSH connection, so password authentication is only
+asked once. For fully non-interactive deploys, install a key with
+`ssh-copy-id pynq`.
+
 Then, from the project root:
 
 ```bash

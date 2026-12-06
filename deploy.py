@@ -23,6 +23,7 @@ Usage::
 
 import argparse
 import json
+import os
 import shlex
 import shutil
 import subprocess
@@ -257,6 +258,18 @@ def main(argv=None):
     destination = f"{args.user}@{args.host}" if args.user else args.host
     remote_dir = args.dir.rstrip("/")
 
+    # Reuse one SSH connection so password auth is requested only once.
+    ssh_options = []
+    control_dir = None
+    if not args.dry_run and os.name == "posix":
+        control_dir = tempfile.mkdtemp(prefix="audual-ssh-")
+        control_path = str(Path(control_dir) / "control")
+        ssh_options = [
+            "-o", "ControlMaster=auto",
+            "-o", f"ControlPath={control_path}",
+            "-o", "ControlPersist=120",
+        ]
+
     def run(command):
         print("+", " ".join(shlex.quote(str(part)) for part in command))
         if args.dry_run:
@@ -274,48 +287,66 @@ def main(argv=None):
                 )
             sys.exit(exc.returncode)
 
-    with tempfile.TemporaryDirectory(prefix="audual-deploy-") as tmp:
-        staging = Path(tmp)
-        bit_name, uploads = stage(bitstream, hwh, dtbo, staging)
-        notebook = None
-        if not args.no_notebook:
-            notebook = f"{stem}.ipynb"
-            (staging / notebook).write_text(
-                json.dumps(make_notebook(bit_name, dtbo is not None), indent=1) + "\n",
-                encoding="utf-8",
+    try:
+        with tempfile.TemporaryDirectory(prefix="audual-deploy-") as tmp:
+            staging = Path(tmp)
+            bit_name, uploads = stage(bitstream, hwh, dtbo, staging)
+            notebook = None
+            if not args.no_notebook:
+                notebook = f"{stem}.ipynb"
+                (staging / notebook).write_text(
+                    json.dumps(make_notebook(bit_name, dtbo is not None), indent=1)
+                    + "\n",
+                    encoding="utf-8",
+                )
+                uploads.append(notebook)
+
+            run(
+                [
+                    "ssh",
+                    *ssh_options,
+                    destination,
+                    f"mkdir -p {shlex.quote(remote_dir)}",
+                ]
             )
-            uploads.append(notebook)
-
-        run(["ssh", destination, f"mkdir -p {shlex.quote(remote_dir)}"])
-        run(
-            [
-                "scp",
-                *[str(staging / name) for name in uploads],
-                f"{destination}:{remote_dir}/",
-            ]
-        )
-
-        print()
-        print(f"Uploaded to {args.host}:{remote_dir}/")
-        for name in uploads:
-            print(f"  {name}")
-
-        if notebook:
-            url = (
-                f"http://{_url_host(args.host)}:{JUPYTER_PORT}"
-                f"/notebooks/{Path(remote_dir).name}/{notebook}"
+            run(
+                [
+                    "scp",
+                    *ssh_options,
+                    *[str(staging / name) for name in uploads],
+                    f"{destination}:{remote_dir}/",
+                ]
             )
-            print(f"\nOpen: {url}")
 
-        if args.run:
-            print("\nExecuting the notebook on the board...")
-            command = (
-                f"cd {shlex.quote(remote_dir)} && "
-                "jupyter nbconvert --to notebook --execute --inplace "
-                f"--ExecutePreprocessor.timeout=180 {shlex.quote(notebook)}"
+            print()
+            print(f"Uploaded to {args.host}:{remote_dir}/")
+            for name in uploads:
+                print(f"  {name}")
+
+            if notebook:
+                url = (
+                    f"http://{_url_host(args.host)}:{JUPYTER_PORT}"
+                    f"/notebooks/{Path(remote_dir).name}/{notebook}"
+                )
+                print(f"\nOpen: {url}")
+
+            if args.run:
+                print("\nExecuting the notebook on the board...")
+                command = (
+                    f"cd {shlex.quote(remote_dir)} && "
+                    "jupyter nbconvert --to notebook --execute --inplace "
+                    f"--ExecutePreprocessor.timeout=180 {shlex.quote(notebook)}"
+                )
+                run(["ssh", *ssh_options, destination, command])
+                print("Overlay loaded on the board.")
+    finally:
+        if control_dir:
+            subprocess.run(
+                ["ssh", *ssh_options, "-O", "exit", destination],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
             )
-            run(["ssh", destination, command])
-            print("Overlay loaded on the board.")
+            shutil.rmtree(control_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":
