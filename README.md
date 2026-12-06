@@ -1,6 +1,15 @@
 # Audual
 An FPGA-based video effect generator in response to audio, implemented on the Xilinx Pynq Z2.
 
+## Setting up for the board
+
+Before deploying to the Pynq Z2 board, you must configure your development machine's network settings to ensure stable connectivity via SSH. The target device uses the hostname `192.168.2.99` and the user is `xilinx` by default.
+
+**Network Configuration:**
+1. **Set Subnet:** Use `nmcli` (NetworkManager Command Line Interface) to configure your machine's ethernet port (`eth0` or similar) to be on the same subnet as the Pynq Z2 board:
+   ```bash
+   sudo nmcli con add type enp3s0 ifname eth0 con-name pynq ipv4/192.168.2.1/24 ipv4-method manual
+   sudo nmcli con up pynq
 ## Deploying to the board
 
 `deploy.py` uploads the newest bitstream from `src/hw/build` (plus its `.hwh`
@@ -16,10 +25,6 @@ Host pynq
     HostName 192.168.2.99
     User xilinx
 ```
-
-The script reuses a single SSH connection, so password authentication is only
-asked once. For fully non-interactive deploys, install a key with
-`ssh-copy-id pynq`.
 
 Then, from the project root:
 
